@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Signature électronique</title>
+<title>Signature électronique et suivi de chantier</title>
 <style>
 :root{--c:#38761d;--ink:#15201a;--mut:#5b6a60;--line:#d6ded8;--bg:#f3f6f4;--card:#fff;--ok:#2f8f46;--bad:#c4321f}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -36,6 +36,26 @@ button.pri{background:var(--c);border-color:var(--c);color:#fff;flex:1;font-size
 .state{text-align:center;padding:30px 16px}.state .ic{font-size:48px;line-height:1}
 .err{color:var(--bad);font-weight:600;margin-top:8px}
 .foot{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
+/* suivi de chantier */
+.msg{border-left:4px solid var(--c);background:#f4f8f3;border-radius:10px;padding:10px 12px;margin:10px 0 0;white-space:pre-wrap}
+.steps{list-style:none;margin:6px 0 0;padding:0}
+.steps li{position:relative;display:flex;gap:12px;padding:0 0 16px;margin:0}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.steps li.ok:not(:last-child)::before{background:var(--c)}
+.steps .dot{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid var(--line);background:#fff;color:var(--mut)}
+.steps li.ok .dot{background:var(--c);border-color:var(--c);color:#fff}
+.steps li.cur .dot{border-color:var(--c);color:var(--c);box-shadow:0 0 0 5px rgba(56,118,29,.15)}
+.steps li.cur b{color:var(--c)}
+.steps li.todo b{color:var(--mut);font-weight:600}
+.steps .t{display:flex;flex-direction:column;padding-top:4px}.steps .t span{font-size:13.5px;color:var(--mut)}
+.bar{height:10px;border-radius:6px;background:#e6ece8;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--c);border-radius:6px}
+.ouv{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ouv:last-child{border-bottom:0}.ouv .pips{display:flex;gap:3px;flex:none}.ouv .pips i{width:14px;height:6px;border-radius:3px;background:#e1e8e3}.ouv .pips i.on{background:var(--c)}
+.big{font-size:22px;font-weight:700;color:var(--c)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.kp div{border:1px solid var(--line);border-radius:12px;padding:8px 4px}.kp b{display:block;font-size:15px}.kp span{font-size:12px;color:var(--mut)}
+.phs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.phs figure{margin:0}.phs img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#eef2ef;border-radius:10px;display:block}.phs figcaption{font-size:12px;color:var(--mut);margin-top:2px}
+.doc{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.doc:last-child{border-bottom:0}
+.upd{font-size:12.5px;color:var(--mut);margin-top:6px}
 </style>
 </head>
 <body>
@@ -46,15 +66,15 @@ button.pri{background:var(--c);border-color:var(--c);color:#fff;flex:1;font-size
 var app=document.getElementById('app');
 window.addEventListener('hashchange',function(){location.reload()});
 var h={};location.hash.replace(/^#/,'').split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)h[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
-var T=h.t,P=h.p,K=h.k,E=h.e;
+var SV=!h.t&&!!h.s,T=h.t||h.s,P=h.p,K=h.k,E=h.e;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fcfa(n){n=Math.round(+n||0);return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' FCFA'}
 function fdate(d){if(!d)return '';var x=new Date(d.length===10?d+'T12:00:00':d);return isNaN(x)?'':x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}
 function fdt(d){var x=new Date(d);return x.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function state(ic,title,txt,extra){app.innerHTML='<div class="card state"><div class="ic">'+ic+'</div><h1>'+esc(title)+'</h1><p class="mut">'+txt+'</p>'+(extra||'')+'</div>';window.scrollTo(0,0)}
-if(!T||!P||!K||!/^[A-Za-z0-9_-]{20,64}$/.test(T)){state('🔗','Lien incomplet','Ce lien de signature n\'est pas valide. Demandez à l\'entreprise de vous le renvoyer.');return}
+if(!T||!P||!K||!/^[A-Za-z0-9_-]{20,64}$/.test(T)){state('🔗','Lien incomplet','Ce lien '+(SV?'de suivi':'de signature')+' n\'est pas valide. Demandez à l\'entreprise de vous le renvoyer.');return}
 var safeE=E&&/^(127\.0\.0\.1|localhost):\d{2,5}$/.test(E)?E:null;
-var NAME='projects/'+P+'/databases/(default)/documents/signatures/'+T;
+var NAME='projects/'+P+'/databases/(default)/documents/'+(SV?'suivis':'signatures')+'/'+T;
 var BASE=(safeE?'http://'+safeE:'https://firestore.googleapis.com')+'/v1/';
 function dec(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('timestampValue' in v)return v.timestampValue;if('nullValue' in v)return null;
  if('mapValue' in v){var o={},f=v.mapValue.fields||{};for(var k in f)o[k]=dec(f[k]);return o}if('arrayValue' in v)return (v.arrayValue.values||[]).map(dec);return null}
@@ -64,11 +84,39 @@ function contact(){var e=doc&&doc.ent||{},w=waLink(e.wa||e.tel,'Bonjour, à prop
 fetch(BASE+NAME+'?key='+encodeURIComponent(K)).then(function(r){if(r.status===404||r.status===403)throw {gone:1};if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){
  var f=j.fields||{};D={};for(var k in f)D[k]=dec(f[k]);doc=D.doc||{};
  if(doc.couleur&&doc.couleur.length===3)document.documentElement.style.setProperty('--c','rgb('+doc.couleur.join(',')+')');
+ if(SV){renderSuivi();return}
  document.title=(doc.kind==='pv'?'Réception des travaux':'Devis N° '+(doc.num||''))+' – '+(doc.ent&&doc.ent.nom||'Signature');
  if(D.status==='signed'){state('✅','Document déjà signé','Ce document a été signé'+(D.signedAt?' le '+esc(fdt(D.signedAt)):'')+'. Le lien ne peut servir qu\'une fois.',contact());return}
  if(D.status!=='pending'){state('🚫','Lien annulé','Ce lien n\'est plus valable.',contact());return}
  if(D.exp&&new Date(D.exp).getTime()<Date.now()){state('⌛','Lien expiré','Ce lien était valable jusqu\'au '+esc(fdt(D.exp))+'. Demandez un nouveau lien à l\'entreprise.',contact());return}
- render()}).catch(function(e){if(e&&e.gone)state('🔒','Lien introuvable','Ce lien a été annulé ou n\'existe pas. Contactez l\'entreprise qui vous l\'a envoyé.');else state('📶','Connexion impossible','Vérifiez votre connexion internet puis rechargez la page.','<div class="row" style="justify-content:center"><button onclick="location.reload()">Réessayer</button></div>')});
+ render()}).catch(function(e){if(e&&e.gone)state('🔒','Lien introuvable',SV?'Ce lien de suivi a été désactivé par l\'entreprise. Contactez-la pour en obtenir un nouveau.':'Ce lien a été annulé ou n\'existe pas. Contactez l\'entreprise qui vous l\'a envoyé.');else state('📶','Connexion impossible','Vérifiez votre connexion internet puis rechargez la page.','<div class="row" style="justify-content:center"><button onclick="location.reload()">Réessayer</button></div>')});
+/* ---------- suivi de chantier (lecture seule, actualisation automatique) ---------- */
+function renderSuivi(){var e=doc.ent||{},c=doc.client||{},H='',y=window.scrollY;
+ document.title='Suivi de chantier'+(doc.num?' – devis N° '+doc.num:'')+' – '+(e.nom||'');
+ H+='<div class="card"><header class="ent">'+(e.logo?'<img src="'+esc(e.logo)+'" alt="">':'')+'<div><b>'+esc(e.nom)+'</b><span>'+esc([e.act,e.adr,e.tel?'Tél. '+e.tel:''].filter(Boolean).join(' · '))+'</span></div></header>';
+ H+='<h1>Suivi de votre chantier</h1><div class="kv"><b>Client</b><span>'+esc(c.nom)+'</span>'+(c.adr?'<b>Chantier</b><span>'+esc(c.adr)+'</span>':'')+(doc.num?'<b>Devis N°</b><span>'+esc(doc.num)+'</span>':'')+'<b>Ouvrage</b><span>'+esc(doc.objet||'')+'</span></div>';
+ if(doc.msg)H+='<div class="msg"><b>Message de l\'atelier</b><br>'+esc(doc.msg)+'</div>';
+ H+='<div class="upd" id="upd">'+(D.upd?'Mis à jour le '+esc(fdt(D.upd)):'')+' · actualisation automatique</div></div>';
+ var et=doc.etapes||[],nOk=et.filter(function(x){return x.st==='ok'}).length;
+ H+='<div class="card"><h2 style="margin-top:0">Avancement</h2><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+et.length+'" aria-valuenow="'+nOk+'"><i style="width:'+(et.length?Math.round(nOk/et.length*100):0)+'%"></i></div><ol class="steps">';
+ et.forEach(function(x,i){H+='<li class="'+esc(x.st)+'"'+(x.st==='cur'?' aria-current="step"':'')+'><span class="dot" aria-hidden="true">'+(x.st==='ok'?'✓':(i+1))+'</span><div class="t"><b>'+esc(x.lab)+'</b>'+(x.det?'<span>'+esc(x.det)+'</span>':'')+'</div></li>'});H+='</ol></div>';
+ var f=doc.fab||{};if((f.ouv||[]).length&&doc.statut!=='Devis'&&doc.statut!=='Perdu'){H+='<div class="card"><h2 style="margin-top:0">Fabrication en atelier</h2><div class="row" style="margin:0;justify-content:space-between"><span class="mut sm">Progression globale</span><b>'+(+f.pct||0)+' %</b></div><div class="bar"><i style="width:'+(+f.pct||0)+'%"></i></div>';
+  f.ouv.forEach(function(o){var p='';for(var k=1;k<=o.n;k++)p+='<i class="'+(k<=o.k?'on':'')+'"></i>';H+='<div class="ouv"><div><b>'+esc(o.tag)+'</b> '+esc(o.lib)+(o.q>1?' <span class="mut sm">× '+o.q+'</span>':'')+'<div class="mut sm">'+esc(o.et)+'</div></div><span class="pips" aria-label="'+esc(o.et)+'">'+p+'</span></div>'});H+='</div>'}
+ var po=doc.pose||{};if(po.d||doc.statut!=='Devis'){H+='<div class="card"><h2 style="margin-top:0">Pose</h2>'+(po.d?'<div class="big">'+esc(new Date(po.d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</div>'+(po.fin&&po.fin!==po.d?'<p class="mut sm" style="margin:4px 0 0">jusqu\'au '+esc(fdate(po.fin))+'</p>':''):'<p class="mut" style="margin:0">La date sera fixée avec vous dès que vos menuiseries seront prêtes.</p>')+'</div>'}
+ var pa=doc.pay||{};if(pa.ttc){var pc=Math.min(100,Math.round((pa.paye||0)/pa.ttc*100));H+='<div class="card"><h2 style="margin-top:0">Paiements</h2><div class="kp"><div><b>'+fcfa(pa.ttc)+'</b><span>montant</span></div><div><b class="ok">'+fcfa(pa.paye)+'</b><span>réglé</span></div><div><b>'+fcfa(pa.reste)+'</b><span>reste</span></div></div><div class="bar"><i style="width:'+pc+'%"></i></div>';
+  if((pa.list||[]).length){H+='<table><tbody>';pa.list.forEach(function(x){H+='<tr><td>'+esc(fdate(x.d))+'</td><td>'+esc(x.mode)+'</td><td class="n">'+fcfa(x.m)+'</td></tr>'});H+='</tbody></table>'}
+  if((pa.ech||[]).length)H+='<p class="mut sm" style="margin:8px 0 0">Échéancier : '+pa.ech.map(function(x){return esc(x.pct+' % '+x.lib+' ('+fcfa(x.m)+')')}).join(' · ')+'</p>';H+='</div>'}
+ if((doc.docs||[]).length){H+='<div class="card"><h2 style="margin-top:0">Documents signés</h2>';doc.docs.forEach(function(x){H+='<div class="doc"><div><b>'+esc(x.t)+'</b><div class="mut sm">'+esc([x.nom,x.d?'le '+fdate(x.d):'',x.dist?'signé à distance':''].filter(Boolean).join(' · '))+'</div></div>'+(x.dl?'<button data-doc="'+esc(x.id)+'">Télécharger</button>':'')+'</div>'});H+='<p class="err" id="derr" hidden></p></div>'}
+ if((doc.photos||[]).length){H+='<div class="card"><h2 style="margin-top:0">Photos du chantier</h2><div class="phs">';doc.photos.forEach(function(x){H+='<figure><img src="'+esc(x.img)+'" alt="'+esc(x.k)+'" loading="lazy"><figcaption>'+esc(x.k)+(x.d?' · '+esc(fdate(x.d)):'')+'</figcaption></figure>'});H+='</div></div>'}
+ H+=contact().replace('Bonjour, à propos du document','Bonjour, à propos de mon chantier, devis')+'<p class="foot">Page privée et en lecture seule. Ne partagez ce lien qu\'avec les personnes concernées.</p>';
+ app.innerHTML=H;if(y)window.scrollTo(0,y);
+ Array.prototype.forEach.call(app.querySelectorAll('[data-doc]'),function(b){b.addEventListener('click',function(){dlDoc(b)})})}
+function dlDoc(b){var id=b.getAttribute('data-doc'),er=document.getElementById('derr');b.disabled=true;b.textContent='Téléchargement…';
+ fetch(BASE+NAME+'/docs/'+encodeURIComponent(id)+'?key='+encodeURIComponent(K)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var f=j.fields||{},data=dec(f.data),name=dec(f.name)||'document.pdf';
+  return fetch(data).then(function(r){return r.blob()}).then(function(bl){var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);b.disabled=false;b.textContent='Télécharger'})})
+ .catch(function(){b.disabled=false;b.textContent='Télécharger';if(er){er.hidden=false;er.textContent='Téléchargement impossible : vérifiez votre connexion.'}})}
+function refresh(){if(!SV||document.hidden)return;fetch(BASE+NAME+'?key='+encodeURIComponent(K),{cache:'no-store'}).then(function(r){if(!r.ok)throw {gone:r.status===404||r.status===403};return r.json()}).then(function(j){var f=j.fields||{},N={};for(var k in f)N[k]=dec(f[k]);if(N.upd!==D.upd){D=N;doc=D.doc||{};renderSuivi()}}).catch(function(e){if(e&&e.gone)state('🔒','Lien désactivé','Ce lien de suivi a été désactivé par l\'entreprise.')})}
+if(SV){setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh)}
 function render(){var e=doc.ent||{},c=doc.client||{},isPv=doc.kind==='pv',H='';
  H+='<div class="card"><header class="ent">'+(e.logo?'<img src="'+esc(e.logo)+'" alt="">':'')+'<div><b>'+esc(e.nom)+'</b><span>'+esc([e.act,e.adr,e.tel?'Tél. '+e.tel:''].filter(Boolean).join(' · '))+'</span></div></header>';
  H+='<h1>'+esc(doc.titre||'')+'</h1><p class="mut sm" style="margin:0 0 10px">'+esc(doc.objet||'')+'</p><div class="kv"><b>Client</b><span>'+esc(c.nom)+'</span>'+(c.adr?'<b>Chantier</b><span>'+esc(c.adr)+'</span>':'')+'<b>'+(isPv?'Devis':'Devis N°')+'</b><span>'+esc(doc.num)+'</span>'+(isPv?(doc.pose?'<b>Pose</b><span>'+esc(fdate(doc.pose))+'</span>':''):'<b>Date</b><span>'+esc(fdate(doc.date))+'</span>'+(doc.valid?'<b>Valable jusqu\'au</b><span>'+esc(fdate(doc.valid))+'</span>':''))+'</div></div>';
