@@ -37,6 +37,7 @@ button.pri{background:var(--c);border-color:var(--c);color:#fff;flex:1;font-size
 .err{color:var(--bad);font-weight:600;margin-top:8px}
 .foot{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
 /* suivi de chantier */
+.card.att{border:2px solid #d9a441;background:#fdf8ea}.card.att h2{color:#6b4e00}
 .msg{border-left:4px solid var(--c);background:#f4f8f3;border-radius:10px;padding:10px 12px;margin:10px 0 0;white-space:pre-wrap}
 .steps{list-style:none;margin:6px 0 0;padding:0}
 .steps li{position:relative;display:flex;gap:12px;padding:0 0 16px;margin:0}
@@ -97,6 +98,7 @@ function renderSuivi(){var e=doc.ent||{},c=doc.client||{},H='',y=window.scrollY;
  H+='<h1>Suivi de votre chantier</h1><div class="kv"><b>Client</b><span>'+esc(c.nom)+'</span>'+(c.adr?'<b>Chantier</b><span>'+esc(c.adr)+'</span>':'')+(doc.num?'<b>Devis N°</b><span>'+esc(doc.num)+'</span>':'')+'<b>Ouvrage</b><span>'+esc(doc.objet||'')+'</span></div>';
  if(doc.msg)H+='<div class="msg"><b>Message de l\'atelier</b><br>'+esc(doc.msg)+'</div>';
  H+='<div class="upd" id="upd">'+(D.upd?'Mis à jour le '+esc(fdt(D.upd)):'')+' · actualisation automatique</div></div>';
+ if(doc.att){var at=doc.att,mo=esc(at.mo||'').replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');H+='<div class="card att"><h2 style="margin-top:0">Votre commande est réservée</h2><p>Elle démarrera à réception de l\'acompte de <b>'+fcfa(at.ac)+'</b>'+(at.dem?', pour un démarrage prévu le <b>'+esc(fdate(at.dem))+'</b>':'')+'.</p>'+(at.fin?'<p class="mut sm">Prix garantis jusqu\'au '+esc(fdate(at.fin))+'.</p>':'')+(mo?'<p class="sm"><b>Pour payer :</b><br>'+mo.replace(/\n/g,'<br>')+'</p>':'')+'</div>'}
  var et=doc.etapes||[],nOk=et.filter(function(x){return x.st==='ok'}).length;
  H+='<div class="card"><h2 style="margin-top:0">Avancement</h2><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+et.length+'" aria-valuenow="'+nOk+'"><i style="width:'+(et.length?Math.round(nOk/et.length*100):0)+'%"></i></div><ol class="steps">';
  et.forEach(function(x,i){H+='<li class="'+esc(x.st)+'"'+(x.st==='cur'?' aria-current="step"':'')+'><span class="dot" aria-hidden="true">'+(x.st==='ok'?'✓':(i+1))+'</span><div class="t"><b>'+esc(x.lab)+'</b>'+(x.det?'<span>'+esc(x.det)+'</span>':'')+'</div></li>'});H+='</ol></div>';
